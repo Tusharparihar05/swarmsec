@@ -4,6 +4,7 @@
 
 ### Autonomous Multi-Agent Cloud Security Platform for Container Environments
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-SwarmSec_Command-0284c7.svg)](https://web-self-gamma-81.vercel.app/)
 [![Web Console](https://img.shields.io/badge/Frontend-React_19_%2B_Vite-22d3ee.svg)](web/)
 [![Python 3.11](https://img.shields.io/badge/Agents-Python_3.11-blue.svg)](agents/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg)](docker/docker-compose.yml)
@@ -13,6 +14,8 @@
 [![License: Academic](https://img.shields.io/badge/Mode-MONITOR_%2F_ENFORCE-10b981.svg)](agents/deployment_agent.py)
 
 **SwarmSec detects, maps blast radius, generates fixes, sandbox-verifies commands, and deploys container remediations in under 5 seconds — using 6 cooperating AI agents orchestrated over Redis Pub/Sub.**
+
+🚀 **[Try SwarmSec Live on Vercel → https://web-self-gamma-81.vercel.app/](https://web-self-gamma-81.vercel.app/)**
 
 [Web Console](#-swarmsec-command--web-console-web) • [Why Suricata?](#-why-suricata) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [Company Rollout](#-enterprise--company-adoption-guide) • [Evaluation](#-recorded-evaluation-results)
 
