@@ -26,8 +26,10 @@ def run_evaluation():
     total_verified = db.verified_fixes.count_documents({})
     total_incidents = db.incidents.count_documents({})
 
-    # Scenarios detected
-    pipeline = [{"$group": {"_id": "$scenario", "count": {"$sum": 1}}}]
+    # Scenarios detected (detection_agent stores scenario under rule_result.scenario)
+    pipeline = [
+        {"$group": {"_id": {"$ifNull": ["$scenario", "$rule_result.scenario"]}, "count": {"$sum": 1}}}
+    ]
     scenario_counts = {}
     for doc in db.detections.aggregate(pipeline):
         if doc["_id"]:

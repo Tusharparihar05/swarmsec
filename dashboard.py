@@ -80,7 +80,9 @@ if page == "Overview":
     # Scenario distribution
     with col_left:
         st.subheader("Detections by Scenario")
-        pipeline = [{"$group": {"_id": "$scenario", "count": {"$sum": 1}}}]
+        pipeline = [
+            {"$group": {"_id": {"$ifNull": ["$scenario", "$rule_result.scenario"]}, "count": {"$sum": 1}}}
+        ]
         try:
             agg = list(db.detections.aggregate(pipeline))
             if agg:

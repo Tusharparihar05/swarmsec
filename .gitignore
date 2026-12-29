@@ -6,3 +6,6 @@ __pycache__/
 *.log
 docker/suricata/logs/*.json
 evaluation_report.json
+web/node_modules/
+web/dist/
+web/.env.local
