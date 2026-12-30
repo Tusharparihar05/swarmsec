@@ -101,12 +101,34 @@ export default function App() {
   });
   const [deployMode, setDeployMode] = useState<DeployMode>('monitor');
   const [selectedNode, setSelectedNode] = useState<ContainerName>('web');
-  const [incidents, setIncidents] = useState<IncidentRecord[]>(INITIAL_INCIDENTS);
+  const [incidents, setIncidents] = useState<IncidentRecord[]>(() => {
+    try {
+      const raw = localStorage.getItem('swarmsec_incidents');
+      if (raw) {
+        const parsed = JSON.parse(raw) as IncidentRecord[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore invalid storage
+    }
+    return INITIAL_INCIDENTS;
+  });
   const [selectedIncident, setSelectedIncident] = useState<IncidentRecord | null>(null);
   const [stages, setStages] = useState<Record<AgentStageId, StageState>>(IDLE_STAGES);
   const [activePacketLabel, setActivePacketLabel] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
-  const [messages, setMessages] = useState<BusMessage[]>([]);
+  const [messages, setMessages] = useState<BusMessage[]>(() => {
+    try {
+      const raw = localStorage.getItem('swarmsec_messages');
+      if (raw) {
+        const parsed = JSON.parse(raw) as BusMessage[];
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore invalid storage
+    }
+    return [];
+  });
   const [toast, setToast] = useState<{ title: string; detail: string; tone: 'cyan' | 'emerald' | 'rose' } | null>(null);
   const [utcTime, setUtcTime] = useState(() => new Date().toISOString().slice(11, 19));
   const [llmConfig, setLlmConfig] = useState<LlmConfig>(() => {
@@ -158,19 +180,76 @@ export default function App() {
     : 'Offline Deterministic Engine';
 
   // Counters above recorded baseline for live session deltas
-  const [sessionDelta, setSessionDelta] = useState({
-    detections: 0,
-    contexts: 0,
-    remediations: 0,
-    verified: 0,
-    incidents: 0,
-    passed: 0,
-    failed: 0,
-    autoRemediated: 0,
-    escalated: 0,
+  const [sessionDelta, setSessionDelta] = useState<{
+    detections: number;
+    contexts: number;
+    remediations: number;
+    verified: number;
+    incidents: number;
+    passed: number;
+    failed: number;
+    autoRemediated: number;
+    escalated: number;
+  }>(() => {
+    try {
+      const raw = localStorage.getItem('swarmsec_session_delta');
+      if (raw) return JSON.parse(raw) as {
+        detections: number;
+        contexts: number;
+        remediations: number;
+        verified: number;
+        incidents: number;
+        passed: number;
+        failed: number;
+        autoRemediated: number;
+        escalated: number;
+      };
+    } catch {
+      // ignore invalid storage
+    }
+    return {
+      detections: 0,
+      contexts: 0,
+      remediations: 0,
+      verified: 0,
+      incidents: 0,
+      passed: 0,
+      failed: 0,
+      autoRemediated: 0,
+      escalated: 0,
+    };
   });
 
-  const nextIdRef = useRef(2041);
+  const nextIdRef = useRef(
+    incidents.reduce((max, inc) => {
+      const num = parseInt(inc.id.replace(/\D+/g, ''), 10);
+      return Number.isFinite(num) && num >= max ? num + 1 : max;
+    }, 2041),
+  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('swarmsec_incidents', JSON.stringify(incidents.slice(0, 100)));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [incidents]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('swarmsec_messages', JSON.stringify(messages.slice(0, 80)));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [messages]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('swarmsec_session_delta', JSON.stringify(sessionDelta));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [sessionDelta]);
 
   useEffect(() => {
     const id = setInterval(() => setUtcTime(new Date().toISOString().slice(11, 19)), 1000);
@@ -679,6 +758,7 @@ export default function App() {
     setMessages([]);
     setStages(IDLE_STAGES);
     setActivePacketLabel(null);
+    nextIdRef.current = 2041;
     setSessionDelta({
       detections: 0,
       contexts: 0,
@@ -690,6 +770,9 @@ export default function App() {
       autoRemediated: 0,
       escalated: 0,
     });
+    localStorage.removeItem('swarmsec_incidents');
+    localStorage.removeItem('swarmsec_messages');
+    localStorage.removeItem('swarmsec_session_delta');
     showToast('Lab Reset', 'Restored recorded evaluation baseline.', 'cyan');
   };
 
