@@ -284,12 +284,14 @@ export function OverviewPage({
                 </Pie>
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0f172a',
-                    border: '1px solid #334155',
-                    borderRadius: '8px',
+                    backgroundColor: 'var(--surface)',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: '10px',
                     fontSize: '12px',
-                    color: '#f8fafc',
+                    color: 'var(--ink)',
                   }}
+                  itemStyle={{ color: 'var(--ink)' }}
+                  labelStyle={{ color: 'var(--ink)', fontWeight: 700 }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -316,13 +318,16 @@ export function OverviewPage({
                 <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
                 <Tooltip
-                  cursor={{ fill: 'rgba(148,163,184,0.06)' }}
+                  cursor={{ fill: 'rgba(2, 132, 199, 0.08)' }}
                   contentStyle={{
-                    backgroundColor: '#0f172a',
-                    border: '1px solid #334155',
-                    borderRadius: '8px',
+                    backgroundColor: 'var(--surface)',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: '10px',
                     fontSize: '12px',
+                    color: 'var(--ink)',
                   }}
+                  itemStyle={{ color: 'var(--ink)' }}
+                  labelStyle={{ color: 'var(--ink)', fontWeight: 700 }}
                 />
                 <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={44}>
                   {sevData.map((entry) => (

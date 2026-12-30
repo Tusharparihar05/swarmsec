@@ -247,3 +247,45 @@ html.dark {
 .theme-light .bg-dot-matrix {
   background-color: #f8fafc;
 }
+
+/* Fix hover text contrast in light mode (prevents invisible white text on hover) */
+.theme-light .hover\:text-white:hover,
+.theme-light .hover\:text-slate-100:hover,
+.theme-light .hover\:text-slate-200:hover { color: #0f172a; }
+.theme-light .hover\:text-cyan-200:hover,
+.theme-light .hover\:text-cyan-300:hover { color: #0369a1; }
+.theme-light .hover\:text-emerald-200:hover,
+.theme-light .hover\:text-emerald-300:hover { color: #047857; }
+.theme-light .hover\:text-amber-200:hover { color: #b45309; }
+.theme-light .hover\:text-rose-200:hover { color: #be123c; }
+.theme-light .terminal-dark .hover\:text-white:hover { color: #f8fafc; }
+
+/* Theme-aware Recharts Tooltips & Axis Labels (crisp in BOTH Light & Dark mode) */
+.recharts-default-tooltip {
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14) !important;
+  color: var(--ink) !important;
+  font-size: 12px !important;
+  padding: 8px 12px !important;
+}
+.recharts-tooltip-label {
+  color: var(--ink) !important;
+  font-weight: 700 !important;
+  margin-bottom: 2px !important;
+}
+.recharts-tooltip-item,
+.recharts-tooltip-item-name,
+.recharts-tooltip-item-value,
+.recharts-tooltip-item-separator {
+  color: var(--ink-secondary) !important;
+  font-family: var(--font-mono) !important;
+  font-weight: 600 !important;
+}
+.theme-light .recharts-cartesian-axis-tick-value tspan {
+  fill: #334155 !important;
+}
+html.dark .recharts-cartesian-axis-tick-value tspan {
+  fill: #cbd5e1 !important;
+}
