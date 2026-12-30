@@ -1,0 +1,8 @@
+{
+  "name": "swarmsec-api",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "mongodb": "^8.0.0"
+  }
+}

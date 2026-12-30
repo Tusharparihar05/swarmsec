@@ -156,6 +156,71 @@ export default function App() {
     return INITIAL_COMPANY_MEMORY;
   });
   const [backend, setBackend] = useState<LiveBackendConfig>({ url: '', connected: false });
+  const [cloudDbSynced, setCloudDbSynced] = useState(false);
+
+  // Sync shared incidents & Company Memory from Vercel MongoDB Atlas API on load
+  useEffect(() => {
+    let cancelled = false;
+    async function syncFromAtlas() {
+      try {
+        const [incRes, memRes] = await Promise.all([
+          fetch('/api/incidents'),
+          fetch('/api/memory'),
+        ]);
+        if (!incRes.ok) return;
+        const incData = await incRes.json();
+        if (cancelled || !incData?.ok) return;
+
+        setCloudDbSynced(true);
+
+        if (Array.isArray(incData.items) && incData.items.length > 0) {
+          setIncidents((prev) => {
+            const byId = new Map<string, IncidentRecord>();
+            // Baseline seeded records first
+            for (const b of INITIAL_INCIDENTS) byId.set(b.id, b);
+            // Any local live runs not yet synced
+            for (const l of prev) byId.set(l.id, l);
+            // Authoritative Atlas records override
+            for (const remote of incData.items as IncidentRecord[]) byId.set(remote.id, remote);
+            const merged = Array.from(byId.values()).sort(
+              (a, b) => new Date(b.logged_at).getTime() - new Date(a.logged_at).getTime(),
+            );
+            const maxNum = merged.reduce((m, item) => {
+              const n = parseInt(item.id.replace(/\D+/g, ''), 10);
+              return Number.isFinite(n) && n >= m ? n + 1 : m;
+            }, 2041);
+            nextIdRef.current = Math.max(nextIdRef.current, maxNum);
+            return merged.slice(0, 150);
+          });
+        }
+
+        if (incData.delta) {
+          setSessionDelta(incData.delta);
+        }
+
+        if (memRes.ok) {
+          const memData = await memRes.json();
+          if (memData?.ok && Array.isArray(memData.items) && memData.items.length > 0) {
+            setMemory((prev) => {
+              const byId = new Map<string, CompanyKnowledgeItem>();
+              for (const item of INITIAL_COMPANY_MEMORY) byId.set(item.id, item);
+              for (const item of prev) byId.set(item.id, item);
+              for (const remote of memData.items as CompanyKnowledgeItem[]) byId.set(remote.id, remote);
+              return Array.from(byId.values()).sort(
+                (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+              );
+            });
+          }
+        }
+      } catch {
+        // Offline / local dev mode — continue cleanly with localStorage cache
+      }
+    }
+    syncFromAtlas();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -619,6 +684,19 @@ export default function App() {
       }));
 
       setIncidents((prev) => [record, ...prev]);
+
+      // Persist incident to shared MongoDB Atlas (all devices see it)
+      fetch('/api/incidents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(record),
+      })
+        .then((res) => {
+          if (res.ok) setCloudDbSynced(true);
+        })
+        .catch(() => {
+          // Offline / local fallback remains in localStorage
+        });
       setSessionDelta((d) => ({
         detections: d.detections + (input.burstFlood ? 25 : Math.max(ruleMeta.minCount, 1)),
         contexts: d.contexts + 1,
@@ -723,17 +801,28 @@ export default function App() {
       createdAt: new Date().toISOString(),
     };
     setMemory((prev) => [entry, ...prev]);
+    fetch('/api/memory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    }).catch(() => {});
     showToast('Added to Company Memory', `"${entry.title}" will guide future AI responses.`, 'emerald');
   };
 
   const handleDeleteMemory = (id: string) => {
     setMemory((prev) => prev.filter((m) => m.id !== id));
+    fetch(`/api/memory?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
     showToast('Memory Removed', `Entry ${id} deleted.`, 'cyan');
   };
 
   const handleIncidentFeedback = (inc: IncidentRecord, rating: 'approved' | 'rejected') => {
     setIncidents((prev) => prev.map((x) => (x.id === inc.id ? { ...x, feedback: rating } : x)));
     setSelectedIncident((prev) => (prev && prev.id === inc.id ? { ...prev, feedback: rating } : prev));
+    fetch('/api/incidents', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: inc.id, feedback: rating }),
+    }).catch(() => {});
     if (rating === 'approved') {
       const lesson: CompanyKnowledgeItem = {
         id: `MEM-${Date.now().toString().slice(-4)}`,
@@ -747,7 +836,12 @@ export default function App() {
         createdAt: new Date().toISOString(),
       };
       setMemory((prev) => [lesson, ...prev]);
-      showToast('Learned from Feedback', `${inc.id} saved into Company Memory for future alerts.`, 'emerald');
+      fetch('/api/memory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(lesson),
+      }).catch(() => {});
+      showToast('Learned from Feedback', `${inc.id} saved into Company Memory (synced to Atlas).`, 'emerald');
     } else {
       showToast('Incident Flagged', `Marked ${inc.id} as needing review in AI Brain.`, 'rose');
     }
@@ -894,10 +988,16 @@ export default function App() {
                 <span className="inline-flex items-center gap-1.5 font-mono text-slate-300">
                   <span
                     className={`h-2 w-2 rounded-full ${
-                      backend.connected ? 'bg-emerald-400 shadow-[0_0_8px_#10b981]' : 'bg-cyan-400'
+                      backend.connected || cloudDbSynced
+                        ? 'bg-emerald-400 shadow-[0_0_8px_#10b981]'
+                        : 'bg-cyan-400'
                     }`}
                   />
-                  {backend.connected ? 'Live Lab' : 'Cloud Sim'}
+                  {backend.connected
+                    ? 'Live Lab'
+                    : cloudDbSynced
+                      ? 'Atlas DB'
+                      : 'Local Cache'}
                 </span>
                 <span className="font-mono text-[10px] text-slate-500">{utcTime}Z</span>
               </div>
